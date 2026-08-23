@@ -134,16 +134,16 @@
   @media (orientation:landscape){
     #bar{
       gap:4px 8px; padding:calc(8px + env(safe-area-inset-top)) 8px 8px;
-      max-height:50px;
+      max-height:50px; overflow:visible;
     }
-    #bar label{ display:none; }
-    input[type=range]{ display:none; }
-    button{ padding:8px 10px; font-size:11px; min-height:36px; min-width:36px;
+    #bar label{ display:none !important; }
+    #bar input[type=range]{ display:none !important; }
+    #bar button{ padding:8px 10px; font-size:14px; min-height:36px; min-width:36px;
       border-radius:8px; flex:0 0 auto; }
-    button span{ display:none; } /* Oculta el texto, solo iconos */
-    #fileBtn, #clearBtn{ display:none; } /* Esconde botones secundarios */
-    #help{ display:none; }
-    #hint{ display:none; }
+    #bar button span{ display:none !important; }
+    #bar #fileBtn, #bar #clearBtn{ display:none !important; }
+    #help{ display:none !important; }
+    #hint{ display:none !important; }
     #editor{ padding-top:55px; }
   }
 #hint{
@@ -397,11 +397,11 @@ $('guideBtn').onclick=()=>{ const on=guide.style.display!=='block';
 $('themeBtn').onclick=()=>{
   const dark=document.body.classList.toggle('dark-read');
   $('themeBtn').classList.toggle('on',dark);
-  $('themeBtn').textContent = dark ? '◑ Fondo claro' : '◐ Fondo oscuro';
+  $('themeBtn').innerHTML = dark ? '◑ <span>Fondo claro</span>' : '◐ <span>Fondo oscuro</span>';
   localStorage.setItem(LS+'_dark', dark?'1':'0');
 };
 if(localStorage.getItem(LS+'_dark')==='1'){ document.body.classList.add('dark-read');
-  $('themeBtn').classList.add('on'); $('themeBtn').textContent='◑ Fondo claro'; }
+  $('themeBtn').classList.add('on'); $('themeBtn').innerHTML='◑ <span>Fondo claro</span>'; }
 
 document.addEventListener('keydown',e=>{
   if(document.activeElement===editor && e.key!=='Escape') return;
