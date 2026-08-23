@@ -57,6 +57,12 @@
     color:var(--ink); cursor:pointer; }
   #menu-popup button:last-child{ border-bottom:none; }
   #menu-popup button:hover{ background:var(--bg); font-weight:600; }
+
+  #logo-mv{ display:none; }
+  @media (orientation:landscape){
+    #logo-mv{ display:block; margin-left:auto; padding:8px 12px; font-size:12px; font-weight:700;
+      color:var(--accent); letter-spacing:1px; }
+  }
   #bar label{ font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:4px; font-weight:600; }
   #bar .val{ color:var(--accent); font-weight:700; }
 
@@ -199,6 +205,7 @@ body.dark-read #hint button{ background:#3a3008; color:#f3e2b0; border-color:#6b
     <button onclick="$('fileBtn').click()">📂 Buscar en el teléfono</button>
     <button onclick="$('clearBtn').click()">🗑 Limpiar</button>
   </div>
+  <div id="logo-mv">MV</div>
 </div>
 
 <div id="guide"></div>
