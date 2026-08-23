@@ -58,9 +58,11 @@
   #menu-popup button:last-child{ border-bottom:none; }
   #menu-popup button:hover{ background:var(--bg); font-weight:600; }
 
-  #logo-mv{ display:none; }
+  #logo-mv, #button-label{ display:none; }
   @media (orientation:landscape){
-    #logo-mv{ display:block; margin-left:auto; padding:8px 12px; font-size:12px; font-weight:700;
+    #button-label{ display:block; margin-left:auto; padding:8px 12px; font-size:12px; font-weight:600;
+      color:var(--ink); min-width:100px; text-align:center; transition:color 0.2s; }
+    #logo-mv{ display:block; padding:8px 12px; font-size:12px; font-weight:700;
       color:var(--accent); letter-spacing:1px; }
     #editor{ padding-top:70px !important; }
     #scroll{ padding-top:20px; }
@@ -207,6 +209,7 @@ body.dark-read #hint button{ background:#3a3008; color:#f3e2b0; border-color:#6b
     <button onclick="$('fileBtn').click()">📂 Buscar en el teléfono</button>
     <button onclick="$('clearBtn').click()">🗑 Limpiar</button>
   </div>
+  <div id="button-label"></div>
   <div id="logo-mv">MV</div>
 </div>
 
@@ -493,6 +496,28 @@ async function releaseWakeLock(){
 applySize(54); applyMargin(8);
 stage.style.display='none';
 if(!editor.innerHTML) editor.focus();
+
+// Mostrar nombre del botón en landscape
+const buttonLabel = $('button-label');
+const buttons = [
+  { id: 'playBtn', label: 'Play/Pausa' },
+  { id: 'resetBtn', label: 'Reiniciar' },
+  { id: 'editBtn', label: 'Editar texto' },
+  { id: 'pasteBtn', label: 'Pegar' },
+  { id: 'themeBtn', label: 'Fondo oscuro' },
+  { id: 'mirrorBtn', label: 'Espejo' },
+  { id: 'guideBtn', label: 'Línea guía' },
+  { id: 'menu-btn', label: 'Más opciones' }
+];
+buttons.forEach(btn => {
+  const el = $(btn.id);
+  if(el){
+    el.addEventListener('mouseenter', () => { buttonLabel.textContent = btn.label; });
+    el.addEventListener('touchstart', () => { buttonLabel.textContent = btn.label; });
+  }
+});
+document.addEventListener('mouseleave', () => { buttonLabel.textContent = ''; });
+bar.addEventListener('mouseleave', () => { buttonLabel.textContent = ''; });
 
 // Gamepad/Control remoto Bluetooth
 let lastGamepadCheck=0;
