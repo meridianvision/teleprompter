@@ -37,9 +37,18 @@
     padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
     background:var(--panel); border-bottom:1px solid var(--line);
     box-shadow:0 2px 10px rgba(0,0,0,.06);
-    transition:transform .3s, opacity .3s;
+    transition:transform .3s, opacity .3s; overflow:hidden;
   }
   #bar.hidden{ transform:translateY(-100%); opacity:0; }
+  #menu-btn{ position:relative; }
+  #menu-popup{ position:absolute; top:100%; right:-8px; background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; padding:8px 0; min-width:150px; box-shadow:0 4px 16px rgba(0,0,0,.12);
+    display:none; z-index:100; margin-top:4px; }
+  #menu-popup.open{ display:block; }
+  #menu-popup button{ display:block; width:100%; text-align:left; border:none; padding:12px 16px;
+    border-radius:0; font-size:14px; background:transparent; border-bottom:1px solid var(--line); }
+  #menu-popup button:last-child{ border-bottom:none; }
+  #menu-popup button:hover{ background:var(--bg); }
   #bar label{ font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:4px; font-weight:600; }
   #bar .val{ color:var(--accent); font-weight:700; }
 
@@ -98,19 +107,21 @@
     #help{ display:none; }
   }
 
-  /* Landscape: dos filas, barra más compacta */
-  @media (max-width:900px) and (orientation:landscape){
+  /* Landscape: barra ultra-compacta, solo iconos */
+  @media (orientation:landscape){
     #bar{
-      flex-direction:row; flex-wrap:wrap; max-height:100px;
-      gap:6px 10px; padding-top:calc(6px + env(safe-area-inset-top));
-      padding-bottom:6px;
+      gap:4px 8px; padding:calc(8px + env(safe-area-inset-top)) 8px 8px;
+      max-height:50px;
     }
-    #bar label{ flex:0 0 auto; font-size:11px; }
-    #bar label span{ display:inline; margin:0 4px; }
-    input[type=range]{ width:80px; height:28px; }
-    button{ padding:8px 12px; font-size:13px; min-height:34px; flex:0 0 auto; }
-    #hint{ max-width:calc(100vw - 24px); font-size:13px; bottom:calc(4px + env(safe-area-inset-bottom)); }
-    #editor{ padding-top:60px; }
+    #bar label{ display:none; }
+    input[type=range]{ display:none; }
+    button{ padding:8px 10px; font-size:11px; min-height:36px; min-width:36px;
+      border-radius:8px; flex:0 0 auto; }
+    button span{ display:none; } /* Oculta el texto, solo iconos */
+    #fileBtn, #clearBtn{ display:none; } /* Esconde botones secundarios */
+    #help{ display:none; }
+    #hint{ display:none; }
+    #editor{ padding-top:55px; }
   }
 #hint{
   /* Fija abajo: el editor es position:absolute e inset:0 y la barra es fixed,
@@ -134,12 +145,12 @@ body.dark-read #hint button{ background:#3a3008; color:#f3e2b0; border-color:#6b
 <body>
 
 <div id="bar">
-  <button id="playBtn" class="primary">▶ Iniciar</button>
-  <button id="resetBtn">⟲ Reiniciar</button>
-  <button id="editBtn">✎ Editar</button>
-  <button id="pasteBtn">📋 Pegar</button>
-  <button id="fileBtn">📂 Buscar en el teléfono</button>
-  <button id="clearBtn">🗑 Limpiar</button>
+  <button id="playBtn" class="primary">▶ <span>Iniciar</span></button>
+  <button id="resetBtn">⟲ <span>Reiniciar</span></button>
+  <button id="editBtn">✎ <span>Editar</span></button>
+  <button id="pasteBtn">📋 <span>Pegar</span></button>
+  <button id="fileBtn">📂 <span>Buscar en el teléfono</span></button>
+  <button id="clearBtn">🗑 <span>Limpiar</span></button>
   <input type="file" id="fileInput" hidden>
 
   <label>Velocidad <span class="val" id="speedVal">60</span> px/s
@@ -155,9 +166,16 @@ body.dark-read #hint button{ background:#3a3008; color:#f3e2b0; border-color:#6b
     <input type="range" id="pos" min="0" max="1000" value="0" step="1">
   </label>
 
-  <button id="themeBtn" class="toggle">◐ Fondo oscuro</button>
-  <button id="mirrorBtn" class="toggle">⇄ Espejo</button>
-  <button id="guideBtn" class="toggle">― Guía</button>
+  <button id="themeBtn" class="toggle">◐ <span>Fondo oscuro</span></button>
+  <button id="mirrorBtn" class="toggle">⇄ <span>Espejo</span></button>
+  <button id="guideBtn" class="toggle">― <span>Guía</span></button>
+
+  <button id="menu-btn">⋮</button>
+  <div id="menu-popup">
+    <button onclick="$('pasteBtn').click()">📋 Pegar</button>
+    <button onclick="$('fileBtn').click()">📂 Buscar en el teléfono</button>
+    <button onclick="$('clearBtn').click()">🗑 Limpiar</button>
+  </div>
 </div>
 
 <div id="guide"></div>
@@ -380,6 +398,14 @@ document.addEventListener('mousemove',()=>{
 
 // En táctil: un toque en la zona de lectura muestra/oculta la barra
 stage.addEventListener('click',()=>{ bar.classList.toggle('hidden'); });
+
+// Menú emergente en landscape
+const menuBtn = $('menu-btn'), menuPopup = $('menu-popup');
+menuBtn.onclick = (e) => {
+  e.stopPropagation();
+  menuPopup.classList.toggle('open');
+};
+document.addEventListener('click', () => { menuPopup.classList.remove('open'); });
 
 // Ocultar hint automáticamente después de 2s o cuando el usuario toca
 const hint = $('hint');
