@@ -61,7 +61,7 @@
   /* Zona de texto editable */
   #editor{
     position:absolute; inset:0; top:0; z-index:5;
-    padding:96px 8vw 60px; overflow:auto; outline:none;
+    padding:80px 8vw 60px; overflow:auto; outline:none;
     background:var(--read-bg); color:var(--read-ink);
     line-height:1.5; font-weight:650; -webkit-user-select:text;
   }
@@ -96,6 +96,21 @@
     #bar label{ flex:1 1 140px; }
     button{ flex:1 1 auto; }
     #help{ display:none; }
+  }
+
+  /* Landscape: dos filas, barra más compacta */
+  @media (max-width:900px) and (orientation:landscape){
+    #bar{
+      flex-direction:row; flex-wrap:wrap; max-height:100px;
+      gap:6px 10px; padding-top:calc(6px + env(safe-area-inset-top));
+      padding-bottom:6px;
+    }
+    #bar label{ flex:0 0 auto; font-size:11px; }
+    #bar label span{ display:inline; margin:0 4px; }
+    input[type=range]{ width:80px; height:28px; }
+    button{ padding:8px 12px; font-size:13px; min-height:34px; flex:0 0 auto; }
+    #hint{ max-width:calc(100vw - 24px); font-size:13px; bottom:calc(4px + env(safe-area-inset-bottom)); }
+    #editor{ padding-top:60px; }
   }
 #hint{
   /* Fija abajo: el editor es position:absolute e inset:0 y la barra es fixed,
@@ -296,6 +311,8 @@ function syncPosSlider(){ posSlider.value = Math.max(0, Math.min(1000, Math.roun
 function startPlay(){
   showStage(); pos=startPos(); scroll.style.top=pos+'px'; posSlider.value=0;
   playing=true; lastT=0; $('playBtn').textContent='⏸ Pausa';
+  bar.classList.add('hidden'); help.classList.add('hidden');
+  requestWakeLock();
   raf=requestAnimationFrame(loop);
 }
 posSlider.addEventListener('input', e=>{
@@ -304,7 +321,7 @@ posSlider.addEventListener('input', e=>{
   pos = startPos() - (+e.target.value/1000)*travel();
   scroll.style.top=pos+'px';
 });
-function pause(){ playing=false; cancelAnimationFrame(raf); $('playBtn').textContent='▶ Reanudar'; }
+function pause(){ playing=false; cancelAnimationFrame(raf); $('playBtn').textContent='▶ Reanudar'; releaseWakeLock(); }
 function resume(){
   if(stage.style.display==='none'){ startPlay(); return; }
   playing=true; lastT=0; $('playBtn').textContent='⏸ Pausa'; raf=requestAnimationFrame(loop);
@@ -319,7 +336,7 @@ function loop(t){
   raf=requestAnimationFrame(loop);
 }
 function reset(){ pause(); pos=startPos(); scroll.style.top=pos+'px'; posSlider.value=0; $('playBtn').textContent='▶ Iniciar'; }
-function edit(){ pause(); stage.style.display='none'; editor.style.display='block'; $('playBtn').textContent='▶ Iniciar'; editor.focus(); }
+function edit(){ pause(); stage.style.display='none'; editor.style.display='block'; $('playBtn').textContent='▶ Iniciar'; bar.classList.remove('hidden'); editor.focus(); }
 
 $('playBtn').onclick=()=>{ if(stage.style.display==='none') startPlay(); else toggle(); };
 $('resetBtn').onclick=reset;
@@ -353,18 +370,65 @@ document.addEventListener('keydown',e=>{
   }
 });
 
-let hideT;
+let hideT, wakelock=null;
+
 document.addEventListener('mousemove',()=>{
   bar.classList.remove('hidden'); help.classList.remove('hidden');
   clearTimeout(hideT);
   if(playing) hideT=setTimeout(()=>{ bar.classList.add('hidden'); help.classList.add('hidden'); },2500);
 });
+
 // En táctil: un toque en la zona de lectura muestra/oculta la barra
 stage.addEventListener('click',()=>{ bar.classList.toggle('hidden'); });
+
+// Ocultar hint automáticamente después de 2s o cuando el usuario toca
+const hint = $('hint');
+if(!hint.hidden){
+  const hideHint = () => { hint.hidden = true; };
+  setTimeout(hideHint, 2000);
+  document.addEventListener('click', hideHint, {once: true});
+}
+
+// Wake Lock: mantener pantalla encendida durante la rodaje
+async function requestWakeLock(){
+  try{
+    if('wakeLock' in navigator){ wakelock = await navigator.wakeLock.request('screen'); }
+  }catch(e){}
+}
+async function releaseWakeLock(){
+  if(wakelock){ await wakelock.release().catch(()=>{}); wakelock=null; }
+}
 
 applySize(54); applyMargin(8);
 stage.style.display='none';
 if(!editor.innerHTML) editor.focus();
+
+// Gamepad/Control remoto Bluetooth
+let lastGamepadCheck=0;
+function checkGamepad(){
+  const now=Date.now();
+  if(now-lastGamepadCheck<200) return;
+  lastGamepadCheck=now;
+
+  const gps=navigator.getGamepads?.();
+  if(!gps) return;
+
+  for(const gp of gps){
+    if(!gp || !gp.connected) continue;
+    // Botones: A/Cross=0, B/Circle=1, X/Square=2, Y/Triangle=3
+    // LB=4, RB=5, LT=6, RT=7
+    if(gp.buttons[0]?.pressed) { toggle(); } // Play/Pausa (A)
+    if(gp.buttons[1]?.pressed) { reset(); } // Reset (B)
+    if(gp.buttons[2]?.pressed) { mirror=(mirror+1)%4; applyMirror(); } // Espejo (X)
+    if(gp.buttons[4]?.pressed) { let s=Math.min(300,speed+10); $('speed').value=s; speed=s; $('speedVal').textContent=speed; } // Más lento (LB)
+    if(gp.buttons[5]?.pressed) { let s=Math.max(10,speed-10); $('speed').value=s; speed=s; $('speedVal').textContent=speed; } // Más rápido (RB)
+    if(gp.axes[0]<-0.5) { posSlider.value=Math.max(0,posSlider.value-5); posSlider.onchange?.({target:posSlider}); }
+    if(gp.axes[0]>0.5) { posSlider.value=Math.min(1000,posSlider.value+5); posSlider.onchange?.({target:posSlider}); }
+  }
+}
+window.addEventListener('gamepadconnected',(e)=>{ console.log('Control conectado:',e.gamepad.id); });
+window.addEventListener('gamepaddisconnected',(e)=>{ console.log('Control desconectado'); });
+setInterval(checkGamepad, 200);
 
 // PWA: registrar service worker para funcionar offline
 if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
