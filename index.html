@@ -67,6 +67,20 @@
   button.primary:hover{ filter:brightness(.94); }
   .toggle.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
 
+  /* Tooltips en landscape */
+  @media (orientation:landscape){
+    button[title]{ position:relative; }
+    button[title]:hover::before, button[title]:focus::before{
+      content:attr(title); position:absolute; bottom:100%; left:50%; transform:translateX(-50%);
+      background:var(--ink); color:var(--panel); padding:6px 10px; border-radius:6px; font-size:12px;
+      white-space:nowrap; z-index:200; margin-bottom:4px; pointer-events:none; font-weight:600;
+    }
+    button[title]:hover::after, button[title]:focus::after{
+      content:''; position:absolute; bottom:100%; left:50%; transform:translateX(-50%);
+      border:4px solid transparent; border-top-color:var(--ink); z-index:200; margin-bottom:-4px;
+    }
+  }
+
   /* Zona de texto editable */
   #editor{
     position:absolute; inset:0; top:0; z-index:5;
@@ -145,32 +159,32 @@ body.dark-read #hint button{ background:#3a3008; color:#f3e2b0; border-color:#6b
 <body>
 
 <div id="bar">
-  <button id="playBtn" class="primary">▶ <span>Iniciar</span></button>
-  <button id="resetBtn">⟲ <span>Reiniciar</span></button>
-  <button id="editBtn">✎ <span>Editar</span></button>
-  <button id="pasteBtn">📋 <span>Pegar</span></button>
-  <button id="fileBtn">📂 <span>Buscar en el teléfono</span></button>
-  <button id="clearBtn">🗑 <span>Limpiar</span></button>
+  <button id="playBtn" class="primary" title="Play/Pausa">▶ <span>Iniciar</span></button>
+  <button id="resetBtn" title="Reiniciar">⟲ <span>Reiniciar</span></button>
+  <button id="editBtn" title="Editar texto">✎ <span>Editar</span></button>
+  <button id="pasteBtn" title="Pegar">📋 <span>Pegar</span></button>
+  <button id="fileBtn" title="Abrir archivo">📂 <span>Buscar en el teléfono</span></button>
+  <button id="clearBtn" title="Limpiar todo">🗑 <span>Limpiar</span></button>
   <input type="file" id="fileInput" hidden>
 
-  <label>Velocidad <span class="val" id="speedVal">60</span> px/s
+  <label title="Velocidad de scroll (px/s)">Velocidad <span class="val" id="speedVal">60</span> px/s
     <input type="range" id="speed" min="10" max="300" value="60" step="5">
   </label>
-  <label>Tamaño <span class="val" id="sizeVal">54</span> px
+  <label title="Tamaño del texto (px)">Tamaño <span class="val" id="sizeVal">54</span> px
     <input type="range" id="size" min="20" max="160" value="54" step="2">
   </label>
-  <label>Margen <span class="val" id="marginVal">8</span>%
+  <label title="Margen lateral (%)">Margen <span class="val" id="marginVal">8</span>%
     <input type="range" id="margin" min="0" max="25" value="8" step="1">
   </label>
-  <label>Posición
+  <label title="Posición del scroll">Posición
     <input type="range" id="pos" min="0" max="1000" value="0" step="1">
   </label>
 
-  <button id="themeBtn" class="toggle">◐ <span>Fondo oscuro</span></button>
-  <button id="mirrorBtn" class="toggle">⇄ <span>Espejo</span></button>
-  <button id="guideBtn" class="toggle">― <span>Guía</span></button>
+  <button id="themeBtn" class="toggle" title="Fondo oscuro/claro">◐ <span>Fondo oscuro</span></button>
+  <button id="mirrorBtn" class="toggle" title="Espejo horizontal">⇄ <span>Espejo</span></button>
+  <button id="guideBtn" class="toggle" title="Línea guía">― <span>Guía</span></button>
 
-  <button id="menu-btn">⋮</button>
+  <button id="menu-btn" title="Más opciones">⋮</button>
   <div id="menu-popup">
     <button onclick="$('pasteBtn').click()">📋 Pegar</button>
     <button onclick="$('fileBtn').click()">📂 Buscar en el teléfono</button>
