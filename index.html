@@ -8,6 +8,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Teleprompter">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  @supports (padding: max(0px)) {
+    body { padding-left: max(12px, env(safe-area-inset-left));
+            padding-right: max(12px, env(safe-area-inset-right)); }
+  }
+</style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Teleprompter — Meridian Vision</title>
@@ -345,6 +352,9 @@ function startPlay(){
   playing=true; lastT=0; $('playBtn').textContent='⏸ Pausa';
   bar.classList.add('hidden'); help.classList.add('hidden');
   requestWakeLock();
+  // Mantener dispositivo activo: toques simulados cada 30s (iOS/Android)
+  if(window.keepAwakeInterval) clearInterval(window.keepAwakeInterval);
+  window.keepAwakeInterval = setInterval(()=>{ if(playing) requestWakeLock(); }, 30000);
   raf=requestAnimationFrame(loop);
 }
 posSlider.addEventListener('input', e=>{
@@ -353,7 +363,11 @@ posSlider.addEventListener('input', e=>{
   pos = startPos() - (+e.target.value/1000)*travel();
   scroll.style.top=pos+'px';
 });
-function pause(){ playing=false; cancelAnimationFrame(raf); $('playBtn').textContent='▶ Reanudar'; releaseWakeLock(); }
+function pause(){
+  playing=false; cancelAnimationFrame(raf); $('playBtn').textContent='▶ Reanudar';
+  releaseWakeLock();
+  if(window.keepAwakeInterval) clearInterval(window.keepAwakeInterval);
+}
 function resume(){
   if(stage.style.display==='none'){ startPlay(); return; }
   playing=true; lastT=0; $('playBtn').textContent='⏸ Pausa'; raf=requestAnimationFrame(loop);
@@ -432,8 +446,24 @@ if(!hint.hidden){
 // Wake Lock: mantener pantalla encendida durante la rodaje
 async function requestWakeLock(){
   try{
-    if('wakeLock' in navigator){ wakelock = await navigator.wakeLock.request('screen'); }
-  }catch(e){}
+    if('wakeLock' in navigator){
+      wakelock = await navigator.wakeLock.request('screen');
+      // Si el sistema libera el wake lock, intentar reactivarlo
+      wakelock.addEventListener('release', ()=>{ if(playing) requestWakeLock(); });
+    }
+  }catch(e){
+    // Fallback: usar un video invisible para mantener pantalla encendida
+    if(!window.wakelockVideo){
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000'; ctx.fillRect(0,0,1,1);
+      const video = document.createElement('video');
+      video.src = canvas.toDataURL('image/png');
+      video.loop = true; video.muted = true; video.play().catch(()=>{});
+      window.wakelockVideo = video;
+    }
+  }
 }
 async function releaseWakeLock(){
   if(wakelock){ await wakelock.release().catch(()=>{}); wakelock=null; }
